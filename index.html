@@ -149,6 +149,12 @@ button:disabled{opacity:.45;cursor:default}
 .pend b{color:var(--gold);font-weight:500}
 .pend p{margin:4px 0 8px;word-break:break-word}
 .pend button{padding:6px 10px;font-size:11px;margin-right:6px}
+.decorBox{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.decorBox input[type=file]{width:100%;font-size:11px;color:rgba(255,243,220,.7)}
+#dPreviews{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#dPreviews img{width:54px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.decorBox .actions{justify-content:flex-start;flex-wrap:wrap}
+.decorBox button{font-size:12px;padding:8px 12px}
 .toast{position:fixed;z-index:40;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
   background:rgba(20,16,48,.94);border:1px solid var(--gold);color:var(--cream);border-radius:999px;
   padding:11px 18px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;max-width:88vw;text-align:center}
@@ -320,6 +326,17 @@ noscript{position:fixed;inset:0;z-index:99;display:grid;place-items:center;backg
     <div class="actions"><button class="primary" id="btnAdminLoad">查看待审核</button></div>
     <div id="adminList"></div>
     <p class="note">部署了共享服务后，别人上传的照片与留言会先来到这里；通过后才会出现在蛋糕、星空和文字里。</p>
+    <div class="decorBox">
+      <span class="tag">✦ 蛋糕底图照片 · LES PHOTOS DU GÂTEAU</span>
+      <p class="note">选一批照片（最多 18 张），立刻替换蛋糕上那些彩色示例块。这些是你放的底图，会马上显示；别人写的祝福和照片仍然锁到生日当天。</p>
+      <input type="file" id="dFile" accept="image/*" multiple>
+      <div id="dPreviews"></div>
+      <div class="actions">
+        <button class="primary" id="btnDecorSet">换成这些照片 ✦</button>
+        <button id="btnDecorClear">恢复示例色块</button>
+      </div>
+      <p class="note" id="decorNote"></p>
+    </div>
   </div>
 </div>
 
@@ -366,7 +383,7 @@ const hasCanvas = !!(sctx && ctx);
 const state = {
   mode:'local', view:'cake', wall:false, items:[], photos:[], hits:[], stars:[], cakePoints:null, digitPoints:null,
   rot:0, dragging:false, lastX:0, moved:0, t:0, viewerIdx:0, adminKey:'',
-  serverLocked:false, unlockAt:'', wasLocked:false, skyFade:0
+  serverLocked:false, unlockAt:'', wasLocked:false, skyFade:0, decor:[]
 };
 // 内置示例照片/留言：保证刚打开时蛋糕就是"照片拼起来的"。不需要时改成 false。
 const SHOW_SAMPLES = true;
@@ -439,11 +456,17 @@ const SAMPLE_MSGS=[
   ['Papa','Souffle les bougies, on s’occupe des étoiles.']
 ];
 function sampleItems(){
-  if(SAMPLE_ITEMS) return SAMPLE_ITEMS;
-  SAMPLE_ITEMS = SAMPLE_MSGS.map((m,i)=>({
-    id:'sample-'+i, name:m[0], message:m[1],
-    photos:[placeholder(i),placeholder(i+8)], status:'approved', createdAt:Date.now()-i*60000, sample:true
-  }));
+  const key=state.decor.join('|');
+  if(SAMPLE_ITEMS && SAMPLE_ITEMS._key===key) return SAMPLE_ITEMS;
+  const dec=state.decor;
+  const n=dec.length ? Math.min(18, dec.length) : SAMPLE_MSGS.length;
+  SAMPLE_ITEMS = Array.from({length:n},(_,i)=>{
+    const m=SAMPLE_MSGS[i%SAMPLE_MSGS.length];
+    return { id:'sample-'+i, name:m[0], message:m[1],
+      photos: dec.length ? [dec[i]] : [placeholder(i),placeholder(i+8)],
+      status:'approved', createdAt:Date.now()-i*60000, sample:true };
+  });
+  SAMPLE_ITEMS._key=key;
   return SAMPLE_ITEMS;
 }
 
@@ -509,6 +532,8 @@ async function load(){
       if(r.ok){ const d=await r.json();
         if(d && d.mode==='cloud'){
           state.mode='cloud'; state.serverLocked=!!d.locked; state.unlockAt=d.unlockAt||'';
+          try{ const dr=await fetch('/api/decor',{cache:'no-store'}); if(dr.ok){ const dd=await dr.json(); state.decor=dd.photos||[]; } }catch(e){}
+          SAMPLE_ITEMS=null;
           state.items=(SHOW_SAMPLES ? sampleItems() : []).concat(d.items||[]);
           $('#mode').textContent='— PARTAGÉ / 共享中 —';
           $('#uploadNote').textContent = state.serverLocked
@@ -518,7 +543,7 @@ async function load(){
       }
     }
   }catch(e){}
-  state.mode='local'; state.serverLocked=false; state.unlockAt='';
+  state.mode='local'; state.serverLocked=false; state.unlockAt=''; state.decor=[]; SAMPLE_ITEMS=null;
   $('#mode').textContent='— LOCAL / 仅本机 —';
   $('#uploadNote').textContent = contentLocked()
     ? '可以先写下来、选好照片，会在生日当天一起亮出来 ✦'
@@ -1037,6 +1062,37 @@ function renderPending(list){
     el.appendChild(d);
   });
 }
+
+/* ============ 更换蛋糕底图照片 ============ */
+let decorFiles=[];
+$('#dFile').addEventListener('change',async e=>{
+  const files=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,18);
+  $('#decorNote').textContent='照片处理中…';
+  decorFiles=(await Promise.all(files.map(shrink))).filter(Boolean);
+  const box=$('#dPreviews'); box.innerHTML='';
+  decorFiles.forEach(u=>{ const i=new Image(); i.src=u; box.appendChild(i); });
+  $('#decorNote').textContent=decorFiles.length ? `选好了 ${decorFiles.length} 张，点「换成这些照片 ✦」就会立刻出现在蛋糕上` : '没有选到照片';
+});
+async function decorPost(payload){
+  if(state.mode!=='cloud'){ $('#decorNote').textContent='当前是本机模式，部署共享服务后才能换底图 ✦'; return; }
+  const key=$('#aKey').value.trim();
+  if(!key){ $('#decorNote').textContent='先在上面填管理密钥'; return; }
+  const btn=$('#btnDecorSet'); btn.disabled=true;
+  try{
+    const r=await fetch('/api/decor',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(Object.assign({key},payload))});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'fail');
+    state.decor=d.photos||[]; SAMPLE_ITEMS=null;
+    await load(); refresh();
+    $('#decorNote').textContent = state.decor.length
+      ? `换好啦 ✦ 蛋糕上现在是这 ${state.decor.length} 张照片（已存进持久盘，重启不会丢）`
+      : '已恢复成示例色块 ✦';
+  }catch(e){ $('#decorNote').textContent='没换成，检查密钥是否正确、或稍后再试'; }
+  btn.disabled=false;
+}
+$('#btnDecorSet').onclick=()=>decorPost({action:'set',photos:decorFiles});
+$('#btnDecorClear').onclick=()=>decorPost({action:'clear'});
 
 /* ============ 启动 ============ */
 (async function init(){

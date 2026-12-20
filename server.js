@@ -10,6 +10,8 @@ const ROOT = __dirname;
 // 云端部署时把持久盘挂到这个目录（默认 ./data），否则重启后照片会丢
 const DATA = process.env.DATA_DIR || path.join(ROOT, 'data');
 const UP = path.join(DATA, 'uploads');
+const DECOR = path.join(DATA, 'decor');       // 蛋糕底图照片（公开可见，不受生日锁影响）
+const DECOR_DB = path.join(DATA, 'decor.json');
 const DB = path.join(DATA, 'items.json');
 const PORT = Number(process.env.PORT || 3000);
 const ADMIN_KEY = process.env.ADMIN_KEY || 'cecile';
@@ -20,13 +22,17 @@ const UNLOCK_AT = process.env.UNLOCK_AT || '';
 const UNLOCK_MS = UNLOCK_AT ? Date.parse(UNLOCK_AT) : 0;
 const UNLOCK_MODE = process.env.UNLOCK_MODE === 'site' ? 'site' : 'content';
 const locked = () => UNLOCK_MS > 0 && Date.now() < UNLOCK_MS;
-const MAX_BODY = 16 * 1024 * 1024;
+const MAX_BODY = 24 * 1024 * 1024;
 
 fs.mkdirSync(UP, { recursive: true });
+fs.mkdirSync(DECOR, { recursive: true });
 if (!fs.existsSync(DB)) fs.writeFileSync(DB, '[]', 'utf8');
-const ensure = () => fs.mkdirSync(UP, { recursive: true });
+if (!fs.existsSync(DECOR_DB)) fs.writeFileSync(DECOR_DB, '[]', 'utf8');
+const ensure = () => { fs.mkdirSync(UP, { recursive: true }); fs.mkdirSync(DECOR, { recursive: true }); };
 const readDB = () => { try { return JSON.parse(fs.readFileSync(DB, 'utf8')); } catch (e) { return []; } };
 const writeDB = d => { ensure(); fs.writeFileSync(DB, JSON.stringify(d, null, 2), 'utf8'); };
+const readDecor = () => { try { const a = JSON.parse(fs.readFileSync(DECOR_DB, 'utf8')); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const writeDecor = a => { ensure(); fs.writeFileSync(DECOR_DB, JSON.stringify(a, null, 2), 'utf8'); };
 
 function json(res, code, obj) {
   const b = Buffer.from(JSON.stringify(obj));
@@ -51,6 +57,16 @@ function savePhoto(dataUrl, id, i) {
   const file = `${safeName(id)}-${i}.${ext}`;
   ensure(); fs.writeFileSync(path.join(UP, file), buf);
   return '/uploads/' + file;
+}
+function saveDecor(dataUrl, i) {
+  const m = /^data:image\/(jpeg|jpg|png|webp|gif);base64,([\s\S]+)$/i.exec(dataUrl || '');
+  if (!m) return null;
+  const ext = ({ jpg:'jpg', jpeg:'jpg', png:'png', webp:'webp', gif:'gif' })[m[1].toLowerCase()] || 'jpg';
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 8 * 1024 * 1024) return null;
+  const file = `decor-${Date.now()}-${i}.${ext}`;
+  ensure(); fs.writeFileSync(path.join(DECOR, file), buf);
+  return '/decor/' + file;
 }
 const clean = it => ({ id: it.id, name: it.name, message: it.message, photos: it.photos || [], status: it.status, createdAt: it.createdAt });
 
@@ -139,6 +155,33 @@ const server = http.createServer(async (req, res) => {
         photos, status: 'pending', createdAt: Date.now(), ip: req.socket.remoteAddress });
       writeDB(items);
       return json(res, 200, { ok: true, status: 'pending' });
+    }
+    // 蛋糕底图照片：公开读取，只有管理密钥能更换
+    if (p === '/api/decor' && req.method === 'GET') {
+      return json(res, 200, { photos: readDecor() });
+    }
+    if (p === '/api/decor' && req.method === 'POST') {
+      const d = await body(req);
+      if (d.key !== ADMIN_KEY) return json(res, 401, { error: 'bad key' });
+      const old = readDecor();
+      if (d.action === 'clear') {
+        old.forEach(f => { try { fs.unlinkSync(path.join(DECOR, path.basename(f))); } catch (e) {} });
+        writeDecor([]);
+        return json(res, 200, { ok: true, photos: [] });
+      }
+      const arr = (Array.isArray(d.photos) ? d.photos : []).slice(0, 18)
+        .map((x, i) => saveDecor(x, i)).filter(Boolean);
+      if (!arr.length) return json(res, 400, { error: 'no photos' });
+      old.forEach(f => { try { fs.unlinkSync(path.join(DECOR, path.basename(f))); } catch (e) {} });
+      writeDecor(arr);
+      return json(res, 200, { ok: true, photos: arr });
+    }
+    if (p.startsWith('/decor/')) {
+      const f = path.join(DECOR, path.basename(p));
+      if (!f.startsWith(DECOR) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+      const buf = fs.readFileSync(f);
+      res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' });
+      return res.end(buf);
     }
     if (p === '/api/admin' && req.method === 'GET') {
       if (u.searchParams.get('key') !== ADMIN_KEY) return json(res, 401, { error: 'bad key' });
