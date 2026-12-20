@@ -1,0 +1,12 @@
+{
+  "name": "cecile-birthday-cake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Le gâteau d'anniversaire de Cécile",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

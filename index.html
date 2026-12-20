@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le gâteau d'anniversaire de Cécile · Cécile 的生日蛋糕</title>
+<meta name="description" content="Un gâteau d'anniversaire fait de photos et de mots pour Cécile.">
+<link rel="icon" href="data:,">
+<script>
+/* 静态托管想"生日才亮出留言"：填北京时间，如 window.__UNLOCK_AT="2027-01-15T00:00:00+08:00"
+   __UNLOCK_MODE 保持 "content"（网站照常开，只藏内容）；改成 "site" 则整站倒计时封面 */
+window.__UNLOCK_AT = ""; window.__UNLOCK_MODE = "content";
+</script>
+<style>
+:root{
+  --bg:#0b0d24; --bg2:#1b1240; --gold:#ffd98a; --cream:#fff3dc;
+  --pink:#ff9ec4; --glass:rgba(20,16,48,.72); --line:rgba(255,217,138,.28);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:radial-gradient(120% 90% at 50% 8%,#241a52 0%,var(--bg2) 42%,var(--bg) 100%);
+  color:var(--cream);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","WenQuanYi Micro Hei",sans-serif;
+  user-select:none;
+}
+#sky,#cake{position:fixed;inset:0;width:100%;height:100%;display:block}
+#cake{z-index:2;cursor:grab;touch-action:none}
+#cake.dragging{cursor:grabbing}
+.vignette{position:fixed;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(75% 65% at 50% 55%,transparent 40%,rgba(5,4,20,.62) 100%)}
+.fadebottom{position:fixed;z-index:6;left:0;right:0;bottom:0;height:235px;pointer-events:none;opacity:0;transition:.3s;
+  background:linear-gradient(transparent,rgba(11,13,36,.86) 40%,#0b0d24 88%)}
+.fadebottom.on{opacity:1}
+
+/* ---------- header ---------- */
+header{position:fixed;z-index:6;top:0;left:0;right:0;text-align:center;padding:26px 16px 0;pointer-events:none}
+h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-weight:400;
+  font-size:clamp(22px,5.4vw,40px);letter-spacing:.035em;
+  color:#fff8e9;text-shadow:0 0 26px rgba(255,205,120,.45)}
+.sub{margin:9px 0 0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","WenQuanYi Micro Hei",sans-serif;
+  font-size:clamp(11px,2.6vw,14px);color:var(--gold);letter-spacing:.26em;opacity:.8}
+.rule{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px;color:var(--gold);opacity:.75;font-size:11px;letter-spacing:.28em;font-family:Georgia,serif}
+.rule:before,.rule:after{content:"";width:42px;height:1px;background:var(--line)}
+.locknote{display:none;margin:14px auto 0;width:max-content;max-width:88vw;text-align:center;
+  border:1px solid var(--line);background:rgba(20,16,48,.55);border-radius:999px;
+  padding:8px 16px;font-family:Georgia,serif;font-style:italic;font-size:11px;line-height:1.7;
+  color:var(--gold);letter-spacing:.03em;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.locknote.show{display:block}
+.locknote span{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-style:normal;font-size:10px;opacity:.75;letter-spacing:.08em}
+
+/* ---------- floating buttons ---------- */
+.tool{position:fixed;z-index:7;display:flex;gap:8px}
+.tool.tl{top:20px;left:16px}
+.tool.tr{top:20px;right:16px}
+.tool.br{right:16px;bottom:calc(84px + env(safe-area-inset-bottom))}
+button{font-family:inherit;color:var(--cream);cursor:pointer;border:1px solid var(--line);
+  background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-radius:999px;padding:9px 14px;font-size:13px;line-height:1.2;transition:.2s}
+button:hover,button:focus-visible{border-color:var(--gold);box-shadow:0 0 16px rgba(255,217,138,.25);outline:none}
+button.primary{background:linear-gradient(135deg,#ff8fb8,#ffc36f);color:#2a1030;border:none;font-weight:700;padding:12px 20px;font-size:14px}
+button.ghost{background:transparent;border-color:transparent;opacity:.65;font-size:12px}
+button:disabled{opacity:.45;cursor:default}
+
+/* ---------- tabs ---------- */
+.tabs{position:fixed;z-index:7;left:50%;transform:translateX(-50%);
+  bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:4px;
+  background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:5px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 6px 30px rgba(0,0,0,.35)}
+.tabs button{border:1px solid transparent;background:transparent;border-radius:999px;padding:9px 15px;font-size:13px;white-space:nowrap;letter-spacing:.04em}
+.tabs button.on{background:rgba(255,217,138,.18);border-color:var(--line);color:var(--gold);box-shadow:0 0 14px rgba(255,217,138,.12)}
+.hint{position:fixed;z-index:6;left:0;right:0;text-align:center;bottom:calc(74px + env(safe-area-inset-bottom));
+  font-size:11px;color:rgba(255,243,220,.6);pointer-events:none;letter-spacing:.06em;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+
+/* ---------- modal ---------- */
+.mask{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+  background:rgba(5,4,20,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:18px}
+.mask.show{display:flex}
+.card{width:min(430px,100%);max-height:86vh;overflow:auto;background:linear-gradient(160deg,#241b4d,#14102f);
+  border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.card h2{margin:0 0 4px;font-family:Georgia,serif;font-weight:400;font-size:21px;color:var(--gold)}
+.card .fr{font-family:Georgia,serif;font-style:italic;font-size:12px;color:rgba(255,217,138,.72);margin:0 0 18px}
+.card label{display:block;font-size:12px;color:rgba(255,243,220,.72);margin:14px 0 6px}
+.card input[type=text],.card textarea,.card input[type=password]{width:100%;background:rgba(255,255,255,.06);
+  border:1px solid var(--line);border-radius:12px;color:var(--cream);padding:11px 13px;font-size:14px;font-family:inherit;outline:none}
+.card textarea{resize:none;height:88px}
+.card input:focus,.card textarea:focus{border-color:var(--gold)}
+.count{text-align:right;font-size:11px;color:rgba(255,243,220,.5);margin-top:5px}
+.filebox{border:1px dashed var(--line);border-radius:14px;padding:16px;text-align:center;font-size:13px;
+  color:rgba(255,243,220,.75);cursor:pointer;background:rgba(255,255,255,.03)}
+.filebox input{display:none}
+#previews{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#previews img{width:62px;height:62px;object-fit:cover;border-radius:9px;border:1px solid var(--line)}
+.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;align-items:center}
+.note{font-size:11px;color:rgba(255,243,220,.55);line-height:1.6;margin-top:14px}
+.close{float:right;background:none;border:none;font-size:22px;line-height:1;color:var(--gold);padding:0 2px}
+
+/* viewer */
+#viewer .card{width:min(480px,100%)}
+#viewerImg{width:100%;max-height:48vh;object-fit:contain;border-radius:14px;background:rgba(0,0,0,.25);display:block}
+.vmeta{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--gold)}
+.vmeta .nav{display:flex;gap:6px}
+.vmeta .nav button{padding:7px 12px}
+#viewerMsg{margin-top:10px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--cream)}
+.tag{display:inline-block;font-size:10px;letter-spacing:.12em;color:rgba(255,217,138,.75);border:1px solid var(--line);
+  border-radius:999px;padding:3px 9px;margin-bottom:12px}
+
+/* text view：留言像星语一样飘在夜空里 */
+#textView,#wall{position:fixed;inset:0;z-index:5;display:none;overflow-y:auto;overflow-x:hidden;
+  -webkit-overflow-scrolling:touch}
+#textView.show,#wall.show{display:block}
+.skyfield{position:relative;width:100%;min-height:100%}
+.msgcard{position:absolute;background:rgba(255,240,210,.045);
+  border:1px solid rgba(255,217,138,.17);border-radius:14px;padding:10px 12px;cursor:pointer;
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  animation:drift 12s ease-in-out infinite alternate;
+  transition:background .25s,border-color .25s,text-shadow .25s}
+.msgcard:hover,.msgcard:focus-visible{background:rgba(255,240,210,.10);border-color:rgba(255,217,138,.5);outline:none}
+@keyframes drift{
+  from{transform:translate(0,0) rotate(var(--rot,0deg))}
+  to{transform:translate(var(--dx,8px),var(--dy,-14px)) rotate(var(--rot2,1deg))}
+}
+.msgcard:before{content:"✦";position:absolute;top:-9px;left:12px;font-size:10px;color:var(--gold);
+  text-shadow:0 0 10px rgba(255,217,138,.9)}
+.msgcard .who{font-family:Georgia,serif;font-style:italic;font-size:10px;color:var(--gold);
+  letter-spacing:.08em;opacity:.72}
+.msgcard p{margin:7px 0 0;font-size:12px;line-height:1.7;white-space:pre-wrap;word-break:break-word;
+  color:rgba(255,248,232,.9);text-shadow:0 0 14px rgba(255,225,175,.4)}
+.msgcard img{display:none}
+.msgcard .more{display:block;margin-top:6px;font-size:10px;color:rgba(255,217,138,.55);letter-spacing:.1em}
+.spark{position:absolute;border-radius:50%;background:#ffe9bd;pointer-events:none;
+  box-shadow:0 0 8px rgba(255,217,138,.8);animation:twinkle 4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.18;transform:scale(.7)}to{opacity:.85;transform:scale(1.25)}}
+#wall{display:none;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;align-content:start;
+  padding:132px 18px calc(120px + env(safe-area-inset-bottom))}
+#wall.show{display:grid}
+#wall .tile{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:1;cursor:pointer;background:rgba(255,255,255,.04)}
+#wall .tile img{width:100%;height:100%;object-fit:cover;display:block}
+#wall .tile span{position:absolute;left:0;right:0;bottom:0;font-size:10px;padding:14px 7px 6px;
+  background:linear-gradient(transparent,rgba(0,0,0,.75));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{text-align:center;color:rgba(255,243,220,.55);font-size:13px;padding:40px 10px;grid-column:1/-1}
+
+/* admin */
+#adminList{margin-top:12px;max-height:46vh;overflow:auto}
+.pend{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:9px}
+.pend img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+.pend div{flex:1;min-width:0;font-size:12px;line-height:1.5}
+.pend b{color:var(--gold);font-weight:500}
+.pend p{margin:4px 0 8px;word-break:break-word}
+.pend button{padding:6px 10px;font-size:11px;margin-right:6px}
+.toast{position:fixed;z-index:40;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(10px);
+  background:rgba(20,16,48,.94);border:1px solid var(--gold);color:var(--cream);border-radius:999px;
+  padding:11px 18px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.mode{position:fixed;z-index:6;left:16px;bottom:calc(84px + env(safe-area-inset-bottom));font-size:10px;
+  color:rgba(255,243,220,.5);letter-spacing:.08em;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+noscript{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:var(--bg);color:var(--cream);font-size:15px}
+/* ---------- 定时开放封面 ---------- */
+#lock{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;text-align:center;
+  background:radial-gradient(120% 90% at 50% 10%,#241a52,#1b1240 45%,#0b0d24);padding:24px}
+#lock.show{display:flex}
+#lock .box{max-width:420px}
+#lock .big{font-family:Georgia,serif;font-size:clamp(66px,20vw,120px);line-height:1;margin:0 0 6px;
+  background:linear-gradient(160deg,#fff3c8,#ffd479 45%,#e9a94f 75%,#fff0bd);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 26px rgba(255,190,90,.5))}
+#lock h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(18px,5vw,27px);margin:14px 0 6px;color:#fff8e9}
+#lock .zh{font-size:12px;letter-spacing:.26em;color:var(--gold);opacity:.8;margin:0 0 26px}
+#lock .rule{font-family:Georgia,serif;color:var(--gold);opacity:.6;font-size:11px;letter-spacing:.3em;margin:0 0 22px}
+#cd{display:flex;gap:10px;justify-content:center;margin:0 0 18px}
+#cd .u{min-width:66px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:12px 6px}
+#cd .u b{display:block;font-family:Georgia,serif;font-weight:400;font-size:26px;color:var(--gold);font-variant-numeric:tabular-nums}
+#cd .u span{font-size:10px;opacity:.6;letter-spacing:.1em}
+#lock .tip{font-size:12px;opacity:.6;line-height:1.8;margin:0}
+@media(max-width:720px){
+  header{padding-top:82px}
+  .tool.tl,.tool.tr{top:16px}
+  .tool button{font-size:11px;padding:7px 10px}
+  .tool.br .primary{font-size:14px;padding:12px 18px}
+  h1{font-size:clamp(20px,5.2vw,30px)}
+  .mode{bottom:calc(96px + env(safe-area-inset-bottom))}
+  .hint{bottom:calc(132px + env(safe-area-inset-bottom));text-align:left;padding:0 16px}
+  #wall{padding-top:186px}
+}
+/* ---------- 入场 / 切换动画 ---------- */
+@keyframes bootIn{from{opacity:0;transform:translateY(16px);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes fadeIn{from{opacity:0;filter:blur(8px)}to{opacity:1;filter:blur(0)}}
+@keyframes canvasIn{from{opacity:0;transform:scale(1.07);filter:blur(12px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes secIn{from{opacity:0;transform:translateY(10px);letter-spacing:.5em}to{opacity:.75;transform:none;letter-spacing:.28em}}
+@keyframes softIn{from{opacity:0;transform:translateY(10px);filter:blur(6px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes tabPop{0%{transform:scale(1)}45%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes cardIn{from{opacity:0;filter:blur(10px)}to{opacity:1;filter:blur(0)}}
+@keyframes cardPop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+.boot header>*,.boot .tool,.boot .hint,.boot .mode{animation:bootIn .9s cubic-bezier(.2,.8,.25,1) both}
+.boot header h1{animation-delay:.08s}
+.boot header .sub{animation-delay:.22s}
+.boot header .rule{animation-delay:.34s}
+.boot header .locknote{animation-delay:.46s}
+.boot .tool.tl{animation-delay:.5s}
+.boot .tool.tr{animation-delay:.6s}
+.boot .tool.br{animation-delay:.7s}
+.boot .tabs{animation:fadeIn 1s ease-out .82s both} /* 保留 translateX(-50%) */
+.boot .hint{animation-delay:.95s}
+.boot .mode{animation-delay:1.05s}
+.boot #sky{animation:canvasIn 1.5s ease-out .05s both}
+.boot #cake{animation:canvasIn 1.6s ease-out .2s both}
+#section.swap{animation:secIn .55s cubic-bezier(.2,.8,.25,1) both}
+#hint.swap{animation:softIn .45s ease-out both}
+.tabs button.pop{animation:tabPop .42s ease-out}
+#cake,#textView,#wall{transition:opacity .42s ease,filter .42s ease,transform .5s cubic-bezier(.2,.8,.25,1)}
+#cake.hidden{opacity:0;filter:blur(9px);transform:scale(.97);pointer-events:none}
+.swap-out{opacity:0!important;filter:blur(9px)!important;transform:scale(.97)!important}
+.swap-in{animation:softIn .6s cubic-bezier(.2,.8,.25,1) both}
+.mask.show .card{animation:cardPop .34s cubic-bezier(.2,.8,.25,1) both}
+#lock.show{animation:fadeIn .8s ease-out both}
+@media(prefers-reduced-motion:reduce){
+  .boot header>*,.boot .tool,.boot .tabs,.boot .hint,.boot .mode,.boot #sky,.boot #cake,
+  .msgcard,.spark,.swap-in,#section.swap,#hint.swap,.tabs button.pop,.mask.show .card,#lock.show{animation:none!important}
+  #cake,#textView,#wall{transition:none}
+  .swap-out{filter:none!important;transform:none!important}
+}
+</style>
+</head>
+<body class="boot">
+<noscript>请启用 JavaScript 查看照片和留言。</noscript>
+
+<canvas id="sky"></canvas>
+<canvas id="cake"></canvas>
+<div class="vignette"></div>
+<div class="fadebottom" id="fadebottom"></div>
+
+<header>
+  <h1>Le gâteau d'anniversaire de Cécile</h1>
+  <p class="sub">Cécile 的生日蛋糕</p>
+  <div class="rule" id="section">— LE GÂTEAU —</div>
+  <div class="locknote" id="locknote"></div>
+</header>
+
+<div class="tool tl">
+  <button id="btnWall">查看静态照片墙</button>
+  <button class="ghost" id="btnReload">重新加载</button>
+</div>
+<div class="tool tr">
+  <button id="btnFind">找一个人的星 ↵</button>
+</div>
+<div class="tool br">
+  <button class="primary" id="btnAdd">✦ 留下一句话</button>
+</div>
+
+<div class="mode" id="mode">— LOCAL —</div>
+<div class="hint" id="hint">拖动蛋糕可以慢慢转 · 点开照片看留言</div>
+
+<div class="tabs">
+  <button data-view="cake" class="on">🎂 Gâteau</button>
+  <button data-view="sky">✦ 星空</button>
+  <button data-view="text">✦ 文字</button>
+</div>
+
+<div id="textView"></div>
+<div id="wall"></div>
+
+<!-- 留言/上传 -->
+<div class="mask" id="upload">
+  <div class="card">
+    <button class="close" data-close>×</button>
+    <h2>写一句话，挂上这块蛋糕</h2>
+    <p class="fr">Écris un mot, accroche-le au gâteau</p>
+    <label for="uName">昵称 / Prénom</label>
+    <input type="text" id="uName" maxlength="24" placeholder="比如 Camille">
+    <label for="uMsg">留言 / Message</label>
+    <textarea id="uMsg" maxlength="120" placeholder="Joyeux anniversaire, Cécile !"></textarea>
+    <div class="count"><span id="uCount">0</span> / 120</div>
+    <label>照片 / Photos（可多选，会拼进蛋糕里）</label>
+    <div class="filebox" id="filebox">＋ 点这里选择照片<input type="file" id="uFile" accept="image/*" multiple></div>
+    <div id="previews"></div>
+    <div class="actions">
+      <button class="ghost" data-close>取消</button>
+      <button class="primary" id="btnSubmit">挂上去</button>
+    </div>
+    <p class="note" id="uploadNote">挂好啦，要等审核通过后才会出现在蛋糕上和星空里 ✦</p>
+  </div>
+</div>
+
+<!-- 找星 -->
+<div class="mask" id="find">
+  <div class="card">
+    <button class="close" data-close>×</button>
+    <h2>找一个人的星</h2>
+    <p class="fr">Cherche l'étoile de quelqu'un</p>
+    <label for="fName">昵称或留言里的词</label>
+    <input type="text" id="fName" placeholder="Camille / gâteau / 生日">
+    <div class="actions"><button class="primary" id="btnFindGo">↵ 去找</button></div>
+    <p class="note" id="findNote"></p>
+  </div>
+</div>
+
+<!-- 浏览原图 -->
+<div class="mask" id="viewer">
+  <div class="card">
+    <button class="close" data-close>×</button>
+    <span class="tag">浏览原图 · LA PHOTO</span>
+    <img id="viewerImg" alt="photo">
+    <div class="vmeta">
+      <span id="viewerWho"></span>
+      <span class="nav"><button id="vPrev">←</button><button id="vNext">→</button></span>
+    </div>
+    <div id="viewerMsg"></div>
+  </div>
+</div>
+
+<!-- 审核 -->
+<div class="mask" id="admin">
+  <div class="card">
+    <button class="close" data-close>×</button>
+    <h2>审核台 · Modération</h2>
+    <p class="fr">Les mots attendent d'être accrochés au gâteau</p>
+    <label for="aKey">管理密钥</label>
+    <input type="password" id="aKey" placeholder="ADMIN_KEY">
+    <div class="actions"><button class="primary" id="btnAdminLoad">查看待审核</button></div>
+    <div id="adminList"></div>
+    <p class="note">部署了共享服务后，别人上传的照片与留言会先来到这里；通过后才会出现在蛋糕、星空和文字里。</p>
+  </div>
+</div>
+
+<div id="lock"><div class="box">
+  <p class="big">19</p>
+  <h2>Le gâteau d'anniversaire de Cécile</h2>
+  <p class="zh">Cécile 的生日蛋糕</p>
+  <div class="rule">✦ — / — ✦</div>
+  <div id="cd"></div>
+  <p class="tip">蛋糕还在烤箱里 · Le gâteau n'est pas encore prêt<br>到时间会自动打开，不用刷新</p>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+/* ============ 整站封面（仅 site 模式） ============ */
+(function(){
+  const at = window.__UNLOCK_AT || '';
+  if(!at || window.__UNLOCK_MODE !== 'site') return;
+  const T = Date.parse(at);
+  if(!(T>Date.now())) return;
+  document.getElementById('lock').classList.add('show');
+  const cd=document.getElementById('cd');
+  const pad=n=>(n<10?'0':'')+n;
+  function tick(){
+    const d=Math.max(0,T-Date.now());
+    if(d<=0){ location.reload(); return; }
+    const s=Math.floor(d/1000), days=Math.floor(s/86400);
+    cd.innerHTML='<div class="u"><b>'+days+'</b><span>天 JOURS</span></div>'+
+      '<div class="u"><b>'+pad(Math.floor(s%86400/3600))+'</b><span>时 HEURES</span></div>'+
+      '<div class="u"><b>'+pad(Math.floor(s%3600/60))+'</b><span>分 MIN</span></div>'+
+      '<div class="u"><b>'+pad(s%60)+'</b><span>秒 SEC</span></div>';
+  }
+  tick(); setInterval(tick,1000);
+})();
+/* ============ 基础 ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const sky = $('#sky'), cake = $('#cake');
+const sctx = sky.getContext('2d'), ctx = cake.getContext('2d');
+const hasCanvas = !!(sctx && ctx);
+const state = {
+  mode:'local', view:'cake', wall:false, items:[], photos:[], hits:[], stars:[], cakePoints:null, digitPoints:null,
+  rot:0, dragging:false, lastX:0, moved:0, t:0, viewerIdx:0, adminKey:'',
+  serverLocked:false, unlockAt:'', wasLocked:false, skyFade:0
+};
+// 内置示例照片/留言：保证刚打开时蛋糕就是"照片拼起来的"。不需要时改成 false。
+const SHOW_SAMPLES = true;
+let SAMPLE_ITEMS = null;
+let W=0,H=0,DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = innerWidth; H = innerHeight;
+  [sky,cake].forEach(c=>{c.width=W*DPR;c.height=H*DPR;c.style.width=W+'px';c.style.height=H+'px';});
+  sctx.setTransform(DPR,0,0,DPR,0,0); ctx.setTransform(DPR,0,0,DPR,0,0);
+  makeStars(); state.cakePoints=null; state.digitPoints=null;
+  if(state.items.length) renderText();
+}
+addEventListener('resize', resize);
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._tm); t._tm=setTimeout(()=>t.classList.remove('show'),2800); }
+function open(id){ $$( '.mask').forEach(m=>m.classList.remove('show')); if(id) $(id).classList.add('show'); }
+$$('[data-close]').forEach(b=>b.onclick=()=>open(null));
+$$('.mask').forEach(m=>m.addEventListener('click',e=>{ if(e.target===m) open(null); }));
+function esc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============ 本地存储 (IndexedDB) ============ */
+let db=null;
+function openDB(){ return new Promise(res=>{
+  if(!('indexedDB' in window)) return res(null);
+  const r=indexedDB.open('cecile-cake',1);
+  r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('items')) d.createObjectStore('items',{keyPath:'id'}); };
+  r.onsuccess=()=>res(r.result); r.onerror=()=>res(null);
+}); }
+function dbAll(){ return new Promise(res=>{
+  if(!db) return res([]);
+  try{ const r=db.transaction('items').objectStore('items').getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>res([]); }catch(e){res([]);}
+}); }
+function dbPut(it){ if(!db) return; try{ db.transaction('items','readwrite').objectStore('items').put(it); }catch(e){} }
+
+/* ============ 示例照片（程序生成，上传后会被真实照片替换） ============ */
+function placeholder(i){
+  const c=document.createElement('canvas'); c.width=c.height=220;
+  const g=c.getContext('2d');
+  g.fillStyle='#fffaf0'; g.fillRect(0,0,220,220);
+  const h=(i*53+12)%360;
+  const gr=g.createLinearGradient(0,14,220,190);
+  gr.addColorStop(0,`hsl(${h},72%,78%)`); gr.addColorStop(1,`hsl(${(h+52)%360},62%,48%)`);
+  g.fillStyle=gr; g.fillRect(14,14,192,166);
+  g.save(); g.beginPath(); g.rect(14,14,192,166); g.clip();
+  g.fillStyle='rgba(255,255,255,.22)';
+  for(let k=0;k<5;k++){ g.beginPath(); g.arc(30+((i*37+k*53)%190),30+((i*29+k*41)%140),12+k*7,0,7); g.fill(); }
+  g.strokeStyle='rgba(255,255,255,.5)'; g.lineWidth=3;
+  g.beginPath(); g.arc(110,96,44+i%3*9,0,7); g.stroke();
+  g.fillStyle='rgba(255,240,200,.9)';
+  star(g,110,96,5,15,5);
+  g.restore();
+  g.fillStyle='rgba(60,40,70,.55)'; g.font='italic 15px Georgia'; g.fillText('pour Cécile ✦',22,206);
+  return c.toDataURL('image/jpeg',.82);
+}
+function star(g,cx,cy,n,R,r){
+  g.beginPath();
+  for(let i=0;i<n*2;i++){ const a=-Math.PI/2+i*Math.PI/n, rr=i%2?r:R;
+    const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr; i?g.lineTo(x,y):g.moveTo(x,y); }
+  g.closePath(); g.fill();
+}
+
+const SAMPLE_MSGS=[
+  ['Camille','Joyeux anniversaire, Cécile ! Que cette journée soit douce. ✦'],
+  ['Louis','Un gâteau, des étoiles, et tout notre amour pour toi.'],
+  ['Maman','Que tes vœux les plus chers se réalisent cette année.'],
+  ['Élodie','On a gardé une part de soleil rien que pour toi ☀'],
+  ['Théo','Bon anniversaire ! Encore une bougie, encore mille sourires.'],
+  ['小满','生日快乐，Cécile！愿你每天都像奶油一样甜。'],
+  ['Anaïs','Merci d’être toi. Le monde est plus joli avec Cécile dedans.'],
+  ['Papa','Souffle les bougies, on s’occupe des étoiles.']
+];
+function sampleItems(){
+  if(SAMPLE_ITEMS) return SAMPLE_ITEMS;
+  SAMPLE_ITEMS = SAMPLE_MSGS.map((m,i)=>({
+    id:'sample-'+i, name:m[0], message:m[1],
+    photos:[placeholder(i),placeholder(i+8)], status:'approved', createdAt:Date.now()-i*60000, sample:true
+  }));
+  return SAMPLE_ITEMS;
+}
+
+/* ============ 数据装载 ============ */
+function pushPhotos(out, items){
+  items.filter(it=>it.status==='approved').forEach(it=>{
+    (it.photos||[]).forEach((src,j)=>out.push({src, name:it.name, message:it.message, id:it.id, j}));
+  });
+}
+function expand(items){
+  const out=[]; pushPhotos(out, items);
+  if(SHOW_SAMPLES && out.length<18){
+    const seen=new Set(out.map(p=>p.id+'#'+p.j));
+    sampleItems().forEach(it=>(it.photos||[]).forEach((src,j)=>{
+      const k=it.id+'#'+j;
+      if(out.length<18 && !seen.has(k)){ out.push({src,name:it.name,message:it.message,id:it.id,j}); seen.add(k); }
+    }));
+  }
+  return out;
+}
+/* ===== 内容锁：生日前网站照常开，但只显示示例，别人的留言/照片到点自动亮起 ===== */
+function unlockMs(){
+  const at = state.unlockAt || (window.__UNLOCK_AT||'');
+  const t = at ? Date.parse(at) : 0;
+  return t>0 ? t : 0;
+}
+function contentLocked(){
+  const t=unlockMs(); // 服务端注入的 unlockAt 与页面时间一致，到点自动翻面
+  return t>0 && Date.now()<t && window.__UNLOCK_MODE!=='site';
+}
+function visibleItems(){
+  const its=contentLocked() ? state.items.filter(it=>it.sample) : state.items;
+  return its.filter(it=>it.status==='approved');
+}
+function fmtLeft(ms){
+  const s=Math.max(0,Math.floor(ms/1000));
+  const d=Math.floor(s/86400), h=Math.floor(s%86400/3600);
+  return d>0 ? `还有 ${d} 天 ${h} 小时` : `还有 ${h} 小时 ${Math.floor(s%3600/60)} 分`;
+}
+function updateLockNote(){
+  const el=$('#locknote'); if(!el) return;
+  const t=unlockMs();
+  if(!contentLocked() || !t){ el.classList.remove('show'); return; }
+  el.innerHTML=`🎂 Les vœux s'allument le jour de l'anniversaire<br><span>祝福将在生日当天亮起 · ${fmtLeft(t-Date.now())}</span>`;
+  el.classList.add('show');
+}
+/* 到点自动重新拉数据、亮出所有内容，不用手动刷新 */
+async function watchUnlock(){
+  state.wasLocked=contentLocked();
+  setInterval(async()=>{
+    if(!contentLocked()) updateLockNote();
+    if(state.wasLocked && !contentLocked()){
+      state.wasLocked=false;
+      await load(); refresh(); updateLockNote();
+      toast('Joyeux anniversaire ✦ 祝福都亮起来了');
+    }
+  },1000);
+}
+async function load(){
+  try{
+    if(location.protocol==='http:'||location.protocol==='https:'){
+      const r=await fetch('/api/items',{cache:'no-store'});
+      if(r.ok){ const d=await r.json();
+        if(d && d.mode==='cloud'){
+          state.mode='cloud'; state.serverLocked=!!d.locked; state.unlockAt=d.unlockAt||'';
+          state.items=(SHOW_SAMPLES ? sampleItems() : []).concat(d.items||[]);
+          $('#mode').textContent='— PARTAGÉ / 共享中 —';
+          $('#uploadNote').textContent = state.serverLocked
+            ? '可以先写下来、选好照片，祝福会在生日当天一起亮出来 ✦（审核通过后也要等到当天）'
+            : '挂好啦，要等审核通过后才会出现在蛋糕上和星空里 ✦';
+          return; }
+      }
+    }
+  }catch(e){}
+  state.mode='local'; state.serverLocked=false; state.unlockAt='';
+  $('#mode').textContent='— LOCAL / 仅本机 —';
+  $('#uploadNote').textContent = contentLocked()
+    ? '可以先写下来、选好照片，会在生日当天一起亮出来 ✦'
+    : '照片与留言保存在这台设备的浏览器里；想让别人也能上传并看到，请部署共享服务（见 README）。';
+  db = db || await openDB();
+  const local=await dbAll();
+  state.items = (SHOW_SAMPLES ? sampleItems() : []).concat(local);
+}
+function refresh(){
+  const its=visibleItems();
+  state.photos=expand(its); state.cakePoints=null;
+  renderWall(); renderText(); state.stars=buildMessageStars(its); updateLockNote();
+}
+
+/* ============ 星空 ============ */
+function makeStars(){
+  const n=Math.min(190, Math.floor(W*H/6500));
+  state.bgStars=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.3+.25,p:Math.random()*7}));
+}
+function drawSky(t){
+  sctx.clearRect(0,0,W,H);
+  (state.bgStars||[]).forEach(s=>{
+    const a=.28+.5*(.5+.5*Math.sin(t*1.4+s.p));
+    sctx.fillStyle=`rgba(255,236,196,${a})`; sctx.beginPath(); sctx.arc(s.x,s.y,s.r,0,7); sctx.fill();
+  });
+  const sf=state.skyFade||0;
+  if(sf>0.01 && state.stars.length){
+    sctx.save(); sctx.globalAlpha=sf;
+    // 细金线把留言星串成星座
+    sctx.save(); sctx.lineWidth=.8;
+    for(let i=0;i<state.stars.length;i++){
+      const a=state.stars[i], b=state.stars[(i+1)%state.stars.length];
+      const dist=Math.hypot(a.x-b.x,a.y-b.y);
+      if(dist<Math.min(W,H)*.42){
+        sctx.strokeStyle=`rgba(255,217,138,${.10+.06*Math.sin(t+i)})`;
+        sctx.beginPath(); sctx.moveTo(a.x,a.y); sctx.lineTo(b.x,b.y); sctx.stroke();
+      }
+    }
+    sctx.restore();
+    state.stars.forEach(s=>{
+      const a=.7+.3*Math.sin(t*2+s.p);
+      const glow=sctx.createRadialGradient(s.x,s.y,0,s.x,s.y,26);
+      glow.addColorStop(0,`rgba(255,214,140,${.25*a})`); glow.addColorStop(1,'rgba(255,190,100,0)');
+      sctx.fillStyle=glow; sctx.beginPath(); sctx.arc(s.x,s.y,26,0,7); sctx.fill();
+      sctx.save(); sctx.shadowColor='#ffd98a'; sctx.shadowBlur=20*a;
+      sctx.fillStyle=`rgba(255,236,180,${a})`; star(sctx,s.x,s.y,4,10*a+5,3.2); sctx.restore();
+      sctx.font='11px Georgia, serif'; sctx.textAlign='center';
+      sctx.fillStyle=`rgba(255,243,220,${s.hot?.95:.55})`;
+      sctx.fillText(s.item.name||'',s.x,s.y+26);
+      if(s.hot){ sctx.strokeStyle='rgba(255,217,138,.9)'; sctx.lineWidth=1;
+        sctx.beginPath(); sctx.arc(s.x,s.y,18+4*Math.sin(t*4),0,7); sctx.stroke(); }
+    });
+    sctx.restore();
+  }
+}
+function buildMessageStars(its){
+  return (its||[]).map((it,i)=>({
+    x: 40+((i*97+Math.floor(i*i*13))%Math.max(100,W-80)),
+    y: 210+((i*163+Math.floor(i*i*7))%Math.max(180,H-360)),
+    p:i*1.7, item:it, hot:false
+  }));
+}
+
+/* ============ 蛋糕（照片拼成） ============ */
+const imgCache=new Map();
+function getImg(src){
+  if(imgCache.has(src)) return imgCache.get(src);
+  const im=new Image(); im.src=src; imgCache.set(src,im); return im;
+}
+function roundRect(g,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2); g.beginPath();
+  g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+}
+function layerGeom(){
+  const s=Math.min(W/390, H/520, 1.6);
+  const cx=W/2, base=H*0.76;
+  return {s,cx,layers:[
+    {R:150,h:74,y:base-74*s},
+    {R:108,h:64,y:base-74*s-64*s},
+    {R:70,h:54,y:base-74*s-64*s-54*s}
+  ]};
+}
+function rnd(seed){ const x=Math.sin(seed*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+
+/* 数字「19」由发光星点沿字形拼成，立在蛋糕顶上（数字蜡烛） */
+function digitGeom(){
+  const {s,cx,layers}=layerGeom();
+  const cell=7.6*s, gap=10*s, digitW=5*cell, span=digitW+gap;
+  const width=2*digitW+gap, height=56*s;
+  return {s,cx,ty:layers[2].y,cell,span,width,height,
+    left:cx-width/2, startX:cx-width/2+cell/2,
+    topY:layers[2].y-12*s-height, bottomY:layers[2].y-12*s};
+}
+function sampleDigitPoints(){
+  const dg=digitGeom();
+  const cw=Math.ceil(dg.width+8), chh=Math.ceil(dg.height+8);
+  const c=document.createElement('canvas'); c.width=cw; c.height=chh;
+  const g=c.getContext('2d');
+  g.fillStyle='#fff'; g.font=`bold ${Math.round(dg.height*.92)}px Georgia, serif`;
+  g.textAlign='center'; g.textBaseline='middle'; g.fillText('19',cw/2,chh/2);
+  const data=g.getImageData(0,0,cw,chh).data;
+  const step=Math.max(2.6,dg.s*3.0), out=[];
+  let idx=0;
+  for(let y=step/2;y<chh;y+=step) for(let x=step/2;x<cw;x+=step){
+    const a=data[(Math.floor(y)*cw+Math.floor(x))*4+3];
+    if(a>110) out.push({kind:'digit',x:dg.left+x,y:dg.topY+y,seed:idx*3.7+1300});
+    idx++;
+  }
+  return out;
+}
+
+/* 蛋糕轮廓由一批"单元"组成：照片小卡 + 发光星点/糖珠，像示例站那样拼出形状 */
+function buildCakePoints(){
+  const {s,cx,layers}=layerGeom();
+  const units=[];
+  const NA=26, NV=5;
+  layers.forEach((L,li)=>{
+    const R=L.R*s, h=L.h*s, y=L.y;
+    for(let a=0;a<NA;a++){
+      const th=-Math.PI+(a+.5)/NA*2*Math.PI;
+      for(let v=0;v<NV;v++) units.push({kind:'grid',li,th,v:(v+.5)/NV,R,h,y,seed:a*7.3+v*3.1+li*101});
+    }
+    for(let k=0;k<64;k++){
+      const a=k*2.399+li, rr=Math.sqrt(rnd(k+li*300+1));
+      units.push({kind:'top',li,ax:Math.cos(a)*rr,ay:Math.sin(a)*rr,R,y,seed:k+li*500});
+    }
+    for(let k=0;k<46;k++){
+      const th=-Math.PI+k/46*2*Math.PI;
+      units.push({kind:'edge',li,th,R,h,y,seed:k+li*900});
+    }
+  });
+  state.digitPoints=sampleDigitPoints();
+  // 把照片分配到一部分网格槽，其余格子是星点
+  const grids=units.filter(u=>u.kind==='grid');
+  const total=state.photos.length;
+  if(total){
+    const n=Math.min(grids.length, Math.max(54, total*3));
+    const picks=new Map();
+    let i=0;
+    while(picks.size<n && i<8000){ const idx=Math.floor(rnd(i*1.37+7)*grids.length); if(!picks.has(idx)) picks.set(idx,picks.size); i++; }
+    picks.forEach((k,idx)=>{ grids[idx].photo=state.photos[k%total]; });
+  }
+  state.cakePoints=units;
+}
+function drawOutline(G){
+  const {s,cx,layers}=G;
+  ctx.save(); ctx.lineWidth=1*s; ctx.strokeStyle='rgba(255,217,138,.13)';
+  layers.forEach(L=>{
+    const R=L.R*s,h=L.h*s,ry=R*.28,y=L.y;
+    ctx.beginPath(); ctx.ellipse(cx,y,R,ry,0,0,7); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx,y+h,R,ry,0,0,7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-R,y);ctx.lineTo(cx-R,y+h);ctx.moveTo(cx+R,y);ctx.lineTo(cx+R,y+h);ctx.stroke();
+  });
+  const b=layers[0], R=b.R*s,h=b.h*s;
+  ctx.beginPath(); ctx.ellipse(cx,b.y+h+10*s,R*1.16,R*.28*.82,0,0,7); ctx.stroke();
+  ctx.restore();
+}
+/* 金色数字蜡烛 19：纯金色字形 + 碎金闪烁 + 两簇小烛光，不含照片 */
+function drawGold19(t){
+  const dg=digitGeom(), s=dg.s, cx=dg.cx;
+  const hy=(dg.topY+dg.bottomY)/2+4, fs=dg.height*.92;
+  const halo=ctx.createRadialGradient(cx,hy,4*s,cx,hy,dg.width*1.05);
+  halo.addColorStop(0,'rgba(255,198,110,.16)'); halo.addColorStop(1,'rgba(255,170,80,0)');
+  ctx.fillStyle=halo; ctx.beginPath(); ctx.arc(cx,hy,dg.width*1.05,0,7); ctx.fill();
+  const gold=ctx.createLinearGradient(cx,hy-fs/2,cx,hy+fs/2);
+  gold.addColorStop(0,'#fff3c8'); gold.addColorStop(.42,'#ffd479');
+  gold.addColorStop(.72,'#e9a94f'); gold.addColorStop(1,'#fff0bd');
+  ctx.save();
+  ctx.font=`bold ${Math.round(fs)}px Georgia, "Times New Roman", serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.shadowColor='rgba(255,190,90,.85)'; ctx.shadowBlur=18*s;
+  ctx.fillStyle=gold; ctx.fillText('19',cx+4,hy);
+  ctx.shadowBlur=0;
+  ctx.lineWidth=1.1*s; ctx.strokeStyle='rgba(255,247,214,.9)'; ctx.strokeText('19',cx+4,hy);
+  ctx.globalAlpha=.45; ctx.lineWidth=.6*s; ctx.strokeStyle='#fffbe8'; ctx.strokeText('19',cx+4,hy);
+  ctx.restore();
+  (state.digitPoints||[]).forEach(u=>{
+    const tw=.5+.5*Math.sin(t*2.3+u.seed);
+    const r=(.7+1.1*tw)*s;
+    ctx.save(); ctx.shadowColor='#ffd98a'; ctx.shadowBlur=6*s;
+    ctx.fillStyle=`rgba(255,246,205,${.25+.65*tw})`;
+    ctx.beginPath(); ctx.arc(u.x+Math.sin(t*1.2+u.seed)*.5*s,u.y,r,0,7); ctx.fill();
+    ctx.restore();
+  });
+  for(let k=0;k<2;k++){
+    const x=dg.startX+k*dg.span+2*dg.cell, f=dg.topY-3*s+Math.sin(t*6+k)*1.6*s;
+    const fg=ctx.createRadialGradient(x,f,0,x,f,14*s);
+    fg.addColorStop(0,'rgba(255,226,150,.45)'); fg.addColorStop(1,'rgba(255,180,90,0)');
+    ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(x,f,14*s,0,7); ctx.fill();
+    ctx.save(); ctx.shadowColor='#ffc76a'; ctx.shadowBlur=12;
+    ctx.fillStyle='#ffdc84';
+    ctx.beginPath(); ctx.moveTo(x,f+5*s);
+    ctx.quadraticCurveTo(x-3*s,f-.5*s,x,f-6*s);
+    ctx.quadraticCurveTo(x+3*s,f-.5*s,x,f+5*s); ctx.fill();
+    ctx.fillStyle='#fff8dc';
+    ctx.beginPath(); ctx.ellipse(x,f+1*s,1.1*s,2.4*s,0,0,7); ctx.fill();
+    ctx.restore();
+  }
+}
+function drawCake(t){
+  ctx.clearRect(0,0,W,H);
+  const G=layerGeom(), {s,cx,layers}=G;
+  if(!state.cakePoints) buildCakePoints();
+  const gl=ctx.createRadialGradient(cx,H*.8,10,cx,H*.8,230*s);
+  gl.addColorStop(0,'rgba(255,170,120,.16)'); gl.addColorStop(1,'rgba(255,170,120,0)');
+  ctx.fillStyle=gl; ctx.fillRect(0,H*.55,W,H*.45);
+  ctx.textAlign='center'; ctx.font='italic 12px Georgia';
+  ctx.fillStyle='rgba(255,217,138,.55)';
+  ctx.fillText('✦  Un gâteau tissé de photos et de mots  ✦', cx, Math.max(186,H*0.22));
+  drawOutline(G);
+  state.hits=[];
+  const rot=state.rot, list=[];
+  state.cakePoints.forEach(u=>{
+    let x,y,d,seed=u.seed,photo=null,kind=u.kind;
+    if(kind==='grid'||kind==='edge'){
+      const th=u.th+rot*(1+u.li*.08), d0=Math.cos(th);
+      d=d0; x=cx+u.R*Math.sin(th);
+      y=(kind==='edge'? u.y+u.h : u.y+u.v*u.h) + u.R*.28*d0 + Math.sin(t*1.1+seed)*1.5*s;
+      if(kind==='grid') photo=u.photo;
+    }else if(kind==='top'){
+      const a=rot*(1+u.li*.08), ax=u.ax*Math.cos(a)-u.ay*Math.sin(a), ay=u.ax*Math.sin(a)+u.ay*Math.cos(a);
+      x=cx+u.R*ax; y=u.y+u.R*.28*ay+Math.sin(t*1.3+seed)*1.2*s; d=.55+ay*.55;
+    }
+    list.push({x,y,d,seed,kind,photo});
+  });
+  list.sort((a,b)=>a.d-b.d);
+  list.forEach(o=>{
+    const persp=Math.max(0,Math.min(1,(o.d+1)/2));
+    const a=.18+.82*persp;
+    if(o.photo){
+      if(o.d<-.2) return;
+      const w=24*s*(.72+.5*persp), h=18*s*(.72+.5*persp);
+      const xx=o.x-w/2, yy=o.y-h/2;
+      // 柔光
+      ctx.fillStyle=`rgba(255,214,160,${.07*a})`;
+      ctx.beginPath(); ctx.arc(o.x,o.y,w*.85,0,7); ctx.fill();
+      const im=getImg(o.photo.src);
+      ctx.save(); ctx.globalAlpha=.32+.68*persp;
+      roundRect(ctx,xx,yy,w,h,3*s); ctx.clip();
+      if(im.complete&&im.naturalWidth){
+        const ar=im.naturalWidth/im.naturalHeight, dw=Math.max(w,h*ar), dh=Math.max(h,dw/ar);
+        ctx.drawImage(im,xx+(w-dw)/2,yy+(h-dh)/2,dw,dh);
+      }else{ ctx.fillStyle='rgba(255,220,190,.3)'; ctx.fillRect(xx,yy,w,h); }
+      ctx.restore();
+      ctx.strokeStyle=`rgba(255,246,225,${.75*a})`; ctx.lineWidth=1.2*s;
+      roundRect(ctx,xx,yy,w,h,3*s); ctx.stroke();
+      if(o.d>.18) state.hits.push({x:xx,y:yy,w,h,p:o.photo});
+    }else{
+      const tw=.55+.45*Math.sin(t*2.1+o.seed);
+      const pink=(o.seed*7|0)%4===0;
+      const r=(o.kind==='edge'?2.6:1.5)*s*(.7+.6*persp)*(0.85+.3*tw);
+      ctx.fillStyle=pink?`rgba(255,158,196,${a*tw})`:`rgba(255,226,166,${a*tw})`;
+      if((o.seed|0)%13===0){ star(ctx,o.x,o.y,4,r*2.3,r*.8); }
+      else{ ctx.beginPath(); ctx.arc(o.x,o.y,r,0,7); ctx.fill(); }
+    }
+  });
+  drawGold19(t);
+  // 飘落星尘
+  for(let k=0;k<34;k++){
+    const x=(rnd(k+77)*1.2-.1)*W;
+    const y=((rnd(k+200)*H + t*(9+(k%5)*4))%(H+60))-30;
+    const a=.15+.35*(.5+.5*Math.sin(t*1.5+k));
+    ctx.fillStyle=`rgba(255,232,190,${a})`;
+    ctx.beginPath(); ctx.arc(x,y,(.6+(k%3)*.45)*s,0,7); ctx.fill();
+  }
+}
+
+/* ============ 主循环 ============ */
+function loop(ts){
+  state.t=ts/1000;
+  const target=(state.view==='sky'&&!state.wall)?1:0;
+  state.skyFade += (target-state.skyFade)*0.07;
+  if(Math.abs(target-state.skyFade)<0.005) state.skyFade=target;
+  drawSky(state.t);
+  if(state.view==='cake' && !state.wall) drawCake(state.t);
+  else ctx.clearRect(0,0,W,H);
+  if(!state.dragging && state.view==='cake') state.rot+=0.0022;
+  requestAnimationFrame(loop);
+}
+
+/* ============ 交互 ============ */
+cake.addEventListener('pointerdown',e=>{ state.dragging=true; state.lastX=e.clientX; state.moved=0; cake.classList.add('dragging'); cake.setPointerCapture(e.pointerId); });
+cake.addEventListener('pointermove',e=>{ if(!state.dragging) return; const d=e.clientX-state.lastX; state.lastX=e.clientX; state.moved+=Math.abs(d); state.rot+=d*0.006; });
+cake.addEventListener('pointerup',e=>{
+  state.dragging=false; cake.classList.remove('dragging');
+  if(state.moved>8) return;
+  const r=cake.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  if(state.view==='sky'){
+    const s=state.stars.find(s=>Math.hypot(s.x-x,s.y-y)<22);
+    if(s) showMsg(s.item); return;
+  }
+  if(state.view!=='cake') return;
+  const hit=[...state.hits].reverse().find(h=>x>=h.x&&x<=h.x+h.w&&y>=h.y&&y<=h.y+h.h);
+  if(hit) openViewer(state.photos.findIndex(p=>p.id===hit.p.id&&p.j===hit.p.j));
+});
+cake.addEventListener('pointercancel',()=>{state.dragging=false;cake.classList.remove('dragging');});
+
+$$('.tabs button').forEach(b=>b.onclick=()=>{
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  setView(b.dataset.view);
+});
+const SECTIONS={cake:'— LE GÂTEAU —',sky:'— STARS —',text:'— LES MOTS —'};
+let swapTimer=null;
+function replay(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+function enter(el){ if(!el) return; replay(el,'swap-in'); setTimeout(()=>el.classList.remove('swap-in'),650); }
+function setView(v){
+  document.body.classList.remove('boot'); // 一交互就结束入场序列
+  const prev=state.view, wasWall=state.wall;
+  clearTimeout(swapTimer);
+  // 标题小标 / 提示 / 按钮先动
+  $$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.view===v));
+  $('#section').textContent=SECTIONS[v]||SECTIONS.cake; replay($('#section'),'swap');
+  $('#hint').textContent = v==='cake' ? '拖动蛋糕可以慢慢转 · 点开照片看留言'
+    : v==='sky' ? '每颗亮星都是一句留言 · 点开看看' : '字都飘在 Cécile 的星空里 · 点开看全文';
+  replay($('#hint'),'swap');
+  $('#btnWall').textContent='查看静态照片墙';
+  // 当前画面层淡出（淡出期间仍按旧 view 绘制，所以蛋糕是"化开"而不是闪没）
+  const out=[];
+  if(wasWall) out.push($('#wall'));
+  else if(prev==='cake') out.push($('#cake'));
+  else if(prev==='text') out.push($('#textView'));
+  out.forEach(el=>el.classList.add('swap-out'));
+  $('#fadebottom').classList.remove('on');
+  swapTimer=setTimeout(()=>{
+    state.view=v; state.wall=false;
+    $('#wall').classList.remove('show');
+    $('#textView').classList.toggle('show',v==='text');
+    $('#cake').classList.toggle('hidden',v!=='cake');
+    $('#fadebottom').classList.toggle('on',v==='text');
+    out.forEach(el=>el.classList.remove('swap-out'));
+    enter(v==='cake'?$('#cake'):v==='text'?$('#textView'):null);
+  },260);
+}
+$('#btnWall').onclick=()=>{
+  document.body.classList.remove('boot');
+  state.wall=!state.wall;
+  const wall=$('#wall');
+  wall.classList.toggle('show',state.wall);
+  $('#textView').classList.toggle('show',!state.wall && state.view==='text');
+  $('#fadebottom').classList.toggle('on',state.wall||state.view==='text');
+  $('#cake').classList.toggle('hidden',state.wall||state.view!=='cake');
+  if(state.wall) enter(wall);
+  else enter(state.view==='cake'?$('#cake'):state.view==='text'?$('#textView'):null);
+  $('#btnWall').textContent=state.wall?'返回互动蛋糕':'查看静态照片墙';
+  $('#hint').textContent=state.wall?'照片墙 · 仍可浏览照片和留言'
+    : state.view==='cake'?'拖动蛋糕可以慢慢转 · 点开照片看留言'
+    : state.view==='sky'?'每颗亮星都是一句留言 · 点开看看':'字都飘在 Cécile 的星空里 · 点开看全文';
+  replay($('#hint'),'swap');
+};
+$('#btnReload').onclick=async()=>{ await load(); refresh(); toast('重新加载好了 ✦'); };
+
+/* ============ 照片墙 / 文字 / 看图 ============ */
+function renderWall(){
+  const el=$('#wall'); el.innerHTML='';
+  if(!state.photos.length){ el.innerHTML='<div class="empty">还没有照片，来挂第一张吧 ✦</div>'; return; }
+  state.photos.forEach((p,i)=>{
+    const d=document.createElement('div'); d.className='tile';
+    d.innerHTML=`<img src="${esc(p.src)}" alt="photo"><span>${esc(p.name)}</span>`;
+    d.onclick=()=>openViewer(i); el.appendChild(d);
+  });
+}
+function renderText(){
+  const el=$('#textView'); el.innerHTML='';
+  const its=visibleItems();
+  if(!its.length){ el.innerHTML='<div class="empty">还没有留言 ✦</div>'; return; }
+  const vw=Math.max(320,W), narrow=W<700, cols=narrow?2:4;
+  const cardW=Math.min(narrow?(vw-48)/2:210, 220);
+  const cellW=(vw-32)/cols, rowH=narrow?156:168;
+  const rows=Math.ceil(its.length/cols);
+  const top=Math.max(228, H*0.28);
+  const field=document.createElement('div'); field.className='skyfield';
+  field.style.minHeight=(top+rows*rowH+170)+'px';
+  el.appendChild(field);
+  // 散落的小星，让文字真的"飘在天上"
+  for(let k=0;k<26;k++){
+    const s=document.createElement('i'); s.className='spark';
+    const r=(.8+rnd(k*3.7+2)*1.8);
+    s.style.width=s.style.height=(r*2)+'px';
+    s.style.left=(rnd(k*5.1+9)*100)+'%';
+    s.style.top=(top+rnd(k*7.3+4)*(rows*rowH))+'px';
+    s.style.animationDuration=(2.5+rnd(k*11+3)*4).toFixed(1)+'s';
+    s.style.animationDelay=(-rnd(k*13+6)*5).toFixed(1)+'s';
+    field.appendChild(s);
+  }
+  its.forEach((it,i)=>{
+    const col=i%cols, row=Math.floor(i/cols);
+    const rot=(rnd(i*11+5)-.5)*4;
+    const msg=String(it.message||'');
+    const short=msg.length>38 ? msg.slice(0,38)+'…' : (msg || '(une photo pour Cécile)');
+    const d=document.createElement('div'); d.className='msgcard';
+    d.style.width=cardW+'px';
+    d.style.left=Math.max(8, col*cellW+(cellW-cardW)/2+(rnd(i*9+3)-.5)*14)+'px';
+    d.style.top=(top+row*rowH+(rnd(i*7+11)-.5)*24)+'px';
+    d.style.setProperty('--dx',((rnd(i*3+1)-.5)*12).toFixed(1)+'px');
+    d.style.setProperty('--dy',(-(7+rnd(i*5+2)*12)).toFixed(1)+'px');
+    d.style.setProperty('--rot',rot.toFixed(1)+'deg');
+    d.style.setProperty('--rot2',(rot+1).toFixed(1)+'deg');
+    const dur=(8+rnd(i*13+7)*8).toFixed(1), off=(-rnd(i*17+1)*9).toFixed(1);
+    d.style.animation=`cardIn .8s cubic-bezier(.2,.8,.25,1) ${(i*0.07).toFixed(2)}s both, drift ${dur}s ease-in-out ${off}s infinite alternate`;
+    d.innerHTML=`<div class="who">✦ ${esc(it.name)}</div><p>${esc(short)}</p>`+
+      (msg.length>38?'<span class="more">lire la suite ↗</span>':'');
+    d.onclick=()=>showMsg(it); field.appendChild(d);
+  });
+}
+function openViewer(i){
+  if(i<0||!state.photos.length) return;
+  state.viewerIdx=(i+state.photos.length)%state.photos.length;
+  const p=state.photos[state.viewerIdx];
+  $('#viewerImg').src=p.src; $('#viewerWho').textContent='✦ '+p.name; $('#viewerMsg').textContent=p.message||'';
+  open('#viewer');
+}
+$('#vPrev').onclick=()=>openViewer(state.viewerIdx-1);
+$('#vNext').onclick=()=>openViewer(state.viewerIdx+1);
+function showMsg(it){
+  const i=state.photos.findIndex(p=>p.id===it.id);
+  if(i>=0) openViewer(i);
+  else{ $('#viewerImg').removeAttribute('src'); $('#viewerWho').textContent='✦ '+it.name; $('#viewerMsg').textContent=it.message||''; open('#viewer'); }
+}
+
+/* ============ 找星 ============ */
+$('#btnFind').onclick=()=>{ $('#fName').value=''; $('#findNote').textContent=''; open('#find'); };
+$('#fName').addEventListener('keydown',e=>{if(e.key==='Enter')$('#btnFindGo').click();});
+$('#btnFindGo').onclick=()=>{
+  const q=$('#fName').value.trim().toLowerCase();
+  if(!q){ $('#findNote').textContent='先写个名字或一个词吧'; return; }
+  const its=visibleItems();
+  const hit=its.find(i=>(i.name+' '+i.message).toLowerCase().includes(q));
+  if(!hit){ $('#findNote').textContent='还没找到这颗星，换个词试试 ✦'; return; }
+  open(null); setView('sky'); $$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.view==='sky'));
+  state.stars.forEach(s=>s.hot=false);
+  const s=state.stars.find(s=>s.item.id===hit.id); if(s)s.hot=true;
+  setTimeout(()=>showMsg(hit),350);
+};
+
+/* ============ 上传 ============ */
+let pendingFiles=[];
+$('#btnAdd').onclick=()=>{ pendingFiles=[]; $('#previews').innerHTML=''; $('#uName').value=''; $('#uMsg').value=''; $('#uCount').textContent='0'; $('#uFile').value=''; open('#upload'); };
+$('#uMsg').addEventListener('input',()=>$('#uCount').textContent=$('#uMsg').value.length);
+$('#filebox').onclick=()=>$('#uFile').click();
+function shrink(file){ return new Promise(res=>{
+  const fr=new FileReader();
+  fr.onload=()=>{
+    const im=new Image();
+    im.onload=()=>{
+      const max=1000, sc=Math.min(1,max/Math.max(im.width,im.height));
+      const c=document.createElement('canvas'); c.width=Math.round(im.width*sc); c.height=Math.round(im.height*sc);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      res(c.toDataURL('image/jpeg',.78));
+    };
+    im.onerror=()=>res(null); im.src=fr.result;
+  };
+  fr.onerror=()=>res(null); fr.readAsDataURL(file);
+}); }
+$('#uFile').addEventListener('change',async e=>{
+  const files=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,9);
+  const box=$('#previews'); box.innerHTML='';
+  toast('照片处理中…');
+  const urls=(await Promise.all(files.map(shrink))).filter(Boolean);
+  pendingFiles=urls;
+  urls.forEach(u=>{ const i=new Image(); i.src=u; box.appendChild(i); });
+  if(urls.length) toast(`选好了 ${urls.length} 张照片 ✦`);
+});
+$('#btnSubmit').onclick=async()=>{
+  const name=$('#uName').value.trim()||'Anonyme';
+  const message=$('#uMsg').value.trim();
+  if(!message && !pendingFiles.length){ toast('写句话，或者选张照片吧 ✦'); return; }
+  const photos = pendingFiles.length ? pendingFiles.slice() : [placeholder(Math.floor(Math.random()*16))];
+  const item={id:(Date.now()+'-'+Math.random().toString(36).slice(2,8)), name, message, photos, createdAt:Date.now()};
+  const btn=$('#btnSubmit'); btn.disabled=true; btn.textContent='挂上去…';
+  try{
+    if(state.mode==='cloud'){
+      const r=await fetch('/api/items',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});
+      if(!r.ok) throw new Error('network');
+      toast(state.serverLocked ? '写好啦，祝福会在生日当天一起亮出来 ✦' : '挂好啦，要等审核通过后才会出现在蛋糕上和星空里 ✦');
+    }else{
+      item.status='approved'; dbPut(item); state.items.push(item); refresh();
+      toast(contentLocked() ? '写好啦，祝福会在生日当天一起亮出来 ✦' : '挂好啦 ✦ 已出现在这台设备的蛋糕上');
+    }
+    open(null);
+  }catch(e){ toast('提交没成功，稍后再试一次'); }
+  btn.disabled=false; btn.textContent='挂上去';
+};
+
+/* ============ 审核台 ============ */
+// 双击页脚模式标记进入
+$('#mode').style.pointerEvents='auto'; $('#mode').style.cursor='pointer';
+$('#mode').ondblclick=()=>open('#admin');
+$('#btnAdminLoad').onclick=async()=>{
+  state.adminKey=$('#aKey').value.trim();
+  if(state.mode!=='cloud'){ $('#adminList').innerHTML='<p class="note">当前是本机模式，没有需要审核的内容。部署共享服务后这里会显示别人上传的留言。</p>'; return; }
+  try{
+    const r=await fetch('/api/admin?key='+encodeURIComponent(state.adminKey));
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'key');
+    renderPending(d.pending||[]);
+  }catch(e){ $('#adminList').innerHTML='<p class="note">密钥不对，或还没连接共享服务。</p>'; }
+};
+function renderPending(list){
+  const el=$('#adminList'); el.innerHTML='';
+  if(!list.length){ el.innerHTML='<p class="note">暂时没有待审核的内容 ✦</p>'; return; }
+  list.forEach(it=>{
+    const d=document.createElement('div'); d.className='pend';
+    const pu=(it.photos&&it.photos[0]) ? it.photos[0]+'?key='+encodeURIComponent(state.adminKey) : '';
+    d.innerHTML=`<img src="${esc(pu)}" alt=""><div><b>${esc(it.name)}</b><p>${esc(it.message)}</p>
+      <button data-act="approve">通过 ✦</button><button data-act="reject">删除</button></div>`;
+    d.querySelectorAll('button').forEach(b=>b.onclick=async()=>{
+      try{
+        await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({key:state.adminKey,action:b.dataset.act,id:it.id})});
+        const r=await fetch('/api/admin?key='+encodeURIComponent(state.adminKey));
+        renderPending((await r.json()).pending||[]);
+        await load(); refresh();
+      }catch(e){ toast('操作没成功'); }
+    });
+    el.appendChild(d);
+  });
+}
+
+/* ============ 启动 ============ */
+(async function init(){
+  if(!hasCanvas){ // 降级为照片墙
+    cake.style.display='none'; state.wall=true; $('#wall').classList.add('show');
+    $('#hint').textContent='此浏览器不支持画布，已切换为照片墙，仍可浏览照片和留言。';
+  }
+  resize();
+  await load(); refresh(); watchUnlock();
+  requestAnimationFrame(loop);
+  setTimeout(()=>document.body.classList.remove('boot'),2800);
+  if(location.hash==='#admin') open('#admin');
+})();
+})();
+</script>
+</body>
+</html>
