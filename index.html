@@ -331,8 +331,14 @@ noscript{position:fixed;inset:0;z-index:99;display:grid;place-items:center;backg
       <p class="note">选一批照片（最多 18 张），立刻替换蛋糕上那些彩色示例块。这些是你放的底图，会马上显示；别人写的祝福和照片仍然锁到生日当天。</p>
       <input type="file" id="dFile" accept="image/*" multiple>
       <div id="dPreviews"></div>
+      <label for="dName">署名 / Prénom（可留空）</label>
+      <input type="text" id="dName" maxlength="24" placeholder="留空 = 照片上不挂名字">
+      <label for="dMsg">一句话 / Message（可留空）</label>
+      <textarea id="dMsg" maxlength="120" placeholder="留空 = 不出现在星空和文字墙，只作蛋糕底图"></textarea>
+      <p class="note">原来的 Camille、Louis、Maman 等虚拟人名和示例留言，换过底图后就不再出现了。两项都留空，照片就只是照片。</p>
       <div class="actions">
         <button class="primary" id="btnDecorSet">换成这些照片 ✦</button>
+        <button id="btnDecorMeta">只改署名/留言</button>
         <button id="btnDecorClear">恢复示例色块</button>
       </div>
       <p class="note" id="decorNote"></p>
@@ -383,7 +389,7 @@ const hasCanvas = !!(sctx && ctx);
 const state = {
   mode:'local', view:'cake', wall:false, items:[], photos:[], hits:[], stars:[], cakePoints:null, digitPoints:null,
   rot:0, dragging:false, lastX:0, moved:0, t:0, viewerIdx:0, adminKey:'',
-  serverLocked:false, unlockAt:'', wasLocked:false, skyFade:0, decor:[]
+  serverLocked:false, unlockAt:'', wasLocked:false, skyFade:0, decor:[], decorMeta:{name:'',message:''}
 };
 // 内置示例照片/留言：保证刚打开时蛋糕就是"照片拼起来的"。不需要时改成 false。
 const SHOW_SAMPLES = true;
@@ -455,19 +461,21 @@ const SAMPLE_MSGS=[
   ['Anaïs','Merci d’être toi. Le monde est plus joli avec Cécile dedans.'],
   ['Papa','Souffle les bougies, on s’occupe des étoiles.']
 ];
+// 只有"没传过底图照片"时，才用内置色块凑出蛋糕效果；不产生任何虚拟人名/留言
 function sampleItems(){
-  const key=state.decor.join('|');
-  if(SAMPLE_ITEMS && SAMPLE_ITEMS._key===key) return SAMPLE_ITEMS;
-  const dec=state.decor;
-  const n=dec.length ? Math.min(18, dec.length) : SAMPLE_MSGS.length;
-  SAMPLE_ITEMS = Array.from({length:n},(_,i)=>{
-    const m=SAMPLE_MSGS[i%SAMPLE_MSGS.length];
-    return { id:'sample-'+i, name:m[0], message:m[1],
-      photos: dec.length ? [dec[i]] : [placeholder(i),placeholder(i+8)],
-      status:'approved', createdAt:Date.now()-i*60000, sample:true };
-  });
-  SAMPLE_ITEMS._key=key;
+  if(SAMPLE_ITEMS) return SAMPLE_ITEMS;
+  SAMPLE_ITEMS = SAMPLE_MSGS.map((m,i)=>({
+    id:'sample-'+i, name:'', message:'',
+    photos:[placeholder(i),placeholder(i+8)], status:'approved', createdAt:Date.now()-i*60000, sample:true
+  }));
   return SAMPLE_ITEMS;
+}
+// 管理员上传的底图照片：署名/留言留空 = 不挂名字、不进星空和文字墙
+function decorPhotos(){
+  return state.decor.map((src,i)=>({
+    src, name:state.decorMeta.name||'', message:state.decorMeta.message||'',
+    id:'decor-'+i, j:0, decor:true
+  }));
 }
 
 /* ============ 数据装载 ============ */
@@ -478,8 +486,12 @@ function pushPhotos(out, items){
 }
 function expand(items){
   const out=[]; pushPhotos(out, items);
-  if(SHOW_SAMPLES && out.length<18){
-    const seen=new Set(out.map(p=>p.id+'#'+p.j));
+  const seen=new Set(out.map(p=>p.id+'#'+p.j));
+  const base=decorPhotos();
+  if(base.length){
+    base.forEach(p=>{ const k=p.id+'#'+p.j;
+      if(out.length<36 && !seen.has(k)){ out.push(p); seen.add(k); } });
+  }else if(SHOW_SAMPLES && out.length<18){
     sampleItems().forEach(it=>(it.photos||[]).forEach((src,j)=>{
       const k=it.id+'#'+j;
       if(out.length<18 && !seen.has(k)){ out.push({src,name:it.name,message:it.message,id:it.id,j}); seen.add(k); }
@@ -498,8 +510,8 @@ function contentLocked(){
   return t>0 && Date.now()<t && window.__UNLOCK_MODE!=='site';
 }
 function visibleItems(){
-  const its=contentLocked() ? state.items.filter(it=>it.sample) : state.items;
-  return its.filter(it=>it.status==='approved');
+  const all=state.items.filter(it=>it.status==='approved' && !it.sample);
+  return contentLocked() ? [] : all;
 }
 function fmtLeft(ms){
   const s=Math.max(0,Math.floor(ms/1000));
@@ -532,9 +544,11 @@ async function load(){
       if(r.ok){ const d=await r.json();
         if(d && d.mode==='cloud'){
           state.mode='cloud'; state.serverLocked=!!d.locked; state.unlockAt=d.unlockAt||'';
-          try{ const dr=await fetch('/api/decor',{cache:'no-store'}); if(dr.ok){ const dd=await dr.json(); state.decor=dd.photos||[]; } }catch(e){}
+          try{ const dr=await fetch('/api/decor',{cache:'no-store'}); if(dr.ok){ const dd=await dr.json();
+            state.decor=dd.photos||[]; state.decorMeta={name:dd.name||'',message:dd.message||''};
+            $('#dName').value=state.decorMeta.name; $('#dMsg').value=state.decorMeta.message; } }catch(e){}
           SAMPLE_ITEMS=null;
-          state.items=(SHOW_SAMPLES ? sampleItems() : []).concat(d.items||[]);
+          state.items=(d.items||[]).slice();
           $('#mode').textContent='— PARTAGÉ / 共享中 —';
           $('#uploadNote').textContent = state.serverLocked
             ? '可以先写下来、选好照片，祝福会在生日当天一起亮出来 ✦（审核通过后也要等到当天）'
@@ -543,14 +557,14 @@ async function load(){
       }
     }
   }catch(e){}
-  state.mode='local'; state.serverLocked=false; state.unlockAt=''; state.decor=[]; SAMPLE_ITEMS=null;
+  state.mode='local'; state.serverLocked=false; state.unlockAt=''; state.decor=[]; state.decorMeta={name:'',message:''}; SAMPLE_ITEMS=null;
   $('#mode').textContent='— LOCAL / 仅本机 —';
   $('#uploadNote').textContent = contentLocked()
     ? '可以先写下来、选好照片，会在生日当天一起亮出来 ✦'
     : '照片与留言保存在这台设备的浏览器里；想让别人也能上传并看到，请部署共享服务（见 README）。';
   db = db || await openDB();
   const local=await dbAll();
-  state.items = (SHOW_SAMPLES ? sampleItems() : []).concat(local);
+  state.items = local.slice();
 }
 function refresh(){
   const its=visibleItems();
@@ -858,6 +872,7 @@ function setView(v){
   $$('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.view===v));
   $('#section').textContent=SECTIONS[v]||SECTIONS.cake; replay($('#section'),'swap');
   $('#hint').textContent = v==='cake' ? '拖动蛋糕可以慢慢转 · 点开照片看留言'
+    : contentLocked() ? '祝福将在生日当天亮起 · 现在先看看星空'
     : v==='sky' ? '每颗亮星都是一句留言 · 点开看看' : '字都飘在 Cécile 的星空里 · 点开看全文';
   replay($('#hint'),'swap');
   $('#btnWall').textContent='查看静态照片墙';
@@ -909,7 +924,12 @@ function renderWall(){
 function renderText(){
   const el=$('#textView'); el.innerHTML='';
   const its=visibleItems();
-  if(!its.length){ el.innerHTML='<div class="empty">还没有留言 ✦</div>'; return; }
+  if(!its.length){
+    el.innerHTML='<div class="empty">'+(contentLocked()
+      ? '🎂 祝福将在生日当天亮起<br><span style="font-size:11px;opacity:.7">Les vœux s\'allument le jour de l\'anniversaire</span>'
+      : '还没有留言 ✦')+'</div>';
+    return;
+  }
   const vw=Math.max(320,W), narrow=W<700, cols=narrow?2:4;
   const cardW=Math.min(narrow?(vw-48)/2:210, 220);
   const cellW=(vw-32)/cols, rowH=narrow?156:168;
@@ -953,7 +973,7 @@ function openViewer(i){
   if(i<0||!state.photos.length) return;
   state.viewerIdx=(i+state.photos.length)%state.photos.length;
   const p=state.photos[state.viewerIdx];
-  $('#viewerImg').src=p.src; $('#viewerWho').textContent='✦ '+p.name; $('#viewerMsg').textContent=p.message||'';
+  $('#viewerImg').src=p.src; $('#viewerWho').textContent=p.name?'✦ '+p.name:'✦'; $('#viewerMsg').textContent=p.message||'';
   open('#viewer');
 }
 $('#vPrev').onclick=()=>openViewer(state.viewerIdx-1);
@@ -1083,15 +1103,20 @@ async function decorPost(payload){
       body:JSON.stringify(Object.assign({key},payload))});
     const d=await r.json();
     if(!r.ok) throw new Error(d.error||'fail');
-    state.decor=d.photos||[]; SAMPLE_ITEMS=null;
+    state.decor=d.photos||[]; state.decorMeta={name:d.name||'',message:d.message||''}; SAMPLE_ITEMS=null;
+    $('#dName').value=state.decorMeta.name; $('#dMsg').value=state.decorMeta.message;
     await load(); refresh();
-    $('#decorNote').textContent = state.decor.length
-      ? `换好啦 ✦ 蛋糕上现在是这 ${state.decor.length} 张照片（已存进持久盘，重启不会丢）`
-      : '已恢复成示例色块 ✦';
+    $('#decorNote').textContent = payload.action==='clear' ? '已恢复成示例色块 ✦'
+      : state.decor.length
+        ? `${payload.action==='meta'?'改好啦':'换好啦'} ✦ 蛋糕上现在是这 ${state.decor.length} 张照片${state.decorMeta.name?'，署名 '+state.decorMeta.name:''}（已存进持久盘，重启不会丢）`
+        : '已存好 ✦';
   }catch(e){ $('#decorNote').textContent='没换成，检查密钥是否正确、或稍后再试'; }
   btn.disabled=false;
 }
-$('#btnDecorSet').onclick=()=>decorPost({action:'set',photos:decorFiles});
+$('#btnDecorSet').onclick=()=>decorPost({action:'set',photos:decorFiles,
+  name:$('#dName').value.trim(),message:$('#dMsg').value.trim()});
+$('#btnDecorMeta').onclick=()=>decorPost({action:'meta',
+  name:$('#dName').value.trim(),message:$('#dMsg').value.trim()});
 $('#btnDecorClear').onclick=()=>decorPost({action:'clear'});
 
 /* ============ 启动 ============ */

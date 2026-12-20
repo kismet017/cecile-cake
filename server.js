@@ -31,8 +31,15 @@ if (!fs.existsSync(DECOR_DB)) fs.writeFileSync(DECOR_DB, '[]', 'utf8');
 const ensure = () => { fs.mkdirSync(UP, { recursive: true }); fs.mkdirSync(DECOR, { recursive: true }); };
 const readDB = () => { try { return JSON.parse(fs.readFileSync(DB, 'utf8')); } catch (e) { return []; } };
 const writeDB = d => { ensure(); fs.writeFileSync(DB, JSON.stringify(d, null, 2), 'utf8'); };
-const readDecor = () => { try { const a = JSON.parse(fs.readFileSync(DECOR_DB, 'utf8')); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
-const writeDecor = a => { ensure(); fs.writeFileSync(DECOR_DB, JSON.stringify(a, null, 2), 'utf8'); };
+const readDecor = () => {
+  try {
+    const a = JSON.parse(fs.readFileSync(DECOR_DB, 'utf8'));
+    if (Array.isArray(a)) return { photos: a, name: '', message: '' };
+    return { photos: Array.isArray(a.photos) ? a.photos : [],
+      name: String(a.name || '').slice(0, 24), message: String(a.message || '').slice(0, 120) };
+  } catch (e) { return { photos: [], name: '', message: '' }; }
+};
+const writeDecor = o => { ensure(); fs.writeFileSync(DECOR_DB, JSON.stringify(o, null, 2), 'utf8'); };
 
 function json(res, code, obj) {
   const b = Buffer.from(JSON.stringify(obj));
@@ -158,23 +165,34 @@ const server = http.createServer(async (req, res) => {
     }
     // 蛋糕底图照片：公开读取，只有管理密钥能更换
     if (p === '/api/decor' && req.method === 'GET') {
-      return json(res, 200, { photos: readDecor() });
+      return json(res, 200, readDecor());
     }
     if (p === '/api/decor' && req.method === 'POST') {
       const d = await body(req);
       if (d.key !== ADMIN_KEY) return json(res, 401, { error: 'bad key' });
       const old = readDecor();
       if (d.action === 'clear') {
-        old.forEach(f => { try { fs.unlinkSync(path.join(DECOR, path.basename(f))); } catch (e) {} });
-        writeDecor([]);
-        return json(res, 200, { ok: true, photos: [] });
+        old.photos.forEach(f => { try { fs.unlinkSync(path.join(DECOR, path.basename(f))); } catch (e) {} });
+        const meta = { photos: [], name: '', message: '' };
+        writeDecor(meta);
+        return json(res, 200, Object.assign({ ok: true }, meta));
+      }
+      if (d.action === 'meta') {
+        const meta = { photos: old.photos,
+          name: String(d.name || '').trim().slice(0, 24),
+          message: String(d.message || '').trim().slice(0, 120) };
+        writeDecor(meta);
+        return json(res, 200, Object.assign({ ok: true }, meta));
       }
       const arr = (Array.isArray(d.photos) ? d.photos : []).slice(0, 18)
         .map((x, i) => saveDecor(x, i)).filter(Boolean);
       if (!arr.length) return json(res, 400, { error: 'no photos' });
-      old.forEach(f => { try { fs.unlinkSync(path.join(DECOR, path.basename(f))); } catch (e) {} });
-      writeDecor(arr);
-      return json(res, 200, { ok: true, photos: arr });
+      old.photos.forEach(f => { try { fs.unlinkSync(path.join(DECOR, path.basename(f))); } catch (e) {} });
+      const meta = { photos: arr,
+        name: String(d.name || '').trim().slice(0, 24),
+        message: String(d.message || '').trim().slice(0, 120) };
+      writeDecor(meta);
+      return json(res, 200, Object.assign({ ok: true }, meta));
     }
     if (p.startsWith('/decor/')) {
       const f = path.join(DECOR, path.basename(p));
